@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172554">
+<title>Gerador de Etiquetas — FRISOS</title>
+<style>
+:root{font-family:Arial,Helvetica,sans-serif;color:#172033;background:#f3f5f9}
+*{box-sizing:border-box}
+body{margin:0;padding:20px}
+main{max-width:760px;margin:0 auto}
+header{margin:8px 0 22px}
+h1{font-size:27px;margin:0 0 6px}
+.sub{color:#657084;margin:0}
+.panel{background:#fff;border:1px solid #dce2eb;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 3px 14px #1720330a}
+label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
+input{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #cbd3df;border-radius:9px;background:#fff}
+.tabs{display:flex;gap:8px;margin:12px 0 18px}
+.tabs button{flex:1;padding:12px;border:1px solid #cbd3df;border-radius:9px;background:#fff;font-weight:700}
+.tabs button.active{background:#172554;color:#fff;border-color:#172554}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions button{flex:1;padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
+.print{background:#172554;color:#fff}
+.clear{background:#e8edf5;color:#172033}
+.preview-title{text-align:center;font-size:23px;font-weight:800;letter-spacing:.5px;margin:0 0 12px}
+.preview{border:2px dashed #aab4c4;border-radius:10px;padding:16px;background:#fff;min-height:130px}
+.preview-line{font-size:16px;margin:9px 0;overflow-wrap:anywhere}
+.preview-line b{font-weight:700}
+.hint{font-size:12px;color:#657084;line-height:1.5;margin-top:12px}
+.hidden{display:none!important}
+@media(max-width:520px){body{padding:12px}.panel{padding:16px}.grid{grid-template-columns:1fr}.actions{flex-direction:column}}
+@page{size: auto; margin: 2mm}
+@media print{
+  body{background:#fff;padding:0;margin:0}
+  header,.form-panel,.preview-heading,.hint{display:none!important}
+  main{max-width:none;margin:0}
+  .panel{border:0;box-shadow:none;border-radius:0;padding:0;margin:0}
+  #printArea{display:block!important}
+  .label-print{break-after:page;page-break-after:always;width:100%;padding:2mm;font-family:Arial,sans-serif;color:#000}
+  .label-print:last-child{break-after:auto;page-break-after:auto}
+  .label-print h2{text-align:center;font-size:20pt;margin:0 0 4mm;font-weight:800}
+  .label-print p{font-size:13pt;line-height:1.25;margin:2.5mm 0;overflow-wrap:anywhere}
+  .label-print.test h2{font-size:18pt}
+  .label-print.test .op{text-align:center;font-size:19pt;font-weight:800;margin-top:8mm}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Gerador de etiquetas</h1>
+  <p class="sub">Etiquetas rápidas para frisos e teste de costura</p>
+</header>
+
+<section class="panel form-panel">
+  <strong>Escolha o tipo de etiqueta</strong>
+  <div class="tabs">
+    <button id="tabFrisos" class="active" type="button" onclick="setType('frisos')">FRISOS</button>
+    <button id="tabTeste" type="button" onclick="setType('teste')">TESTE DE COSTURA</button>
+  </div>
+
+  <label for="op">Número da OP</label>
+  <input id="op" autocomplete="off" placeholder="Digite o número da OP">
+
+  <div id="frisosFields">
+    <label for="local">Local</label>
+    <input id="local" autocomplete="off" placeholder="Digite o local">
+    <div class="grid">
+      <div>
+        <label for="quantidade">Quantidade de panos</label>
+        <input id="quantidade" inputmode="numeric" placeholder="Ex.: 2">
+      </div>
+      <div>
+        <label for="metragem">Metragem dos panos</label>
+        <input id="metragem" placeholder="Ex.: 140">
+      </div>
+    </div>
+  </div>
+
+  <label for="copias">Quantidade de etiquetas para imprimir</label>
+  <input id="copias" type="number" min="1" max="200" value="1">
+
+  <div class="actions">
+    <button class="print" type="button" onclick="printLabels()">🖨️ Imprimir etiquetas</button>
+    <button class="clear" type="button" onclick="clearForm()">Limpar</button>
+  </div>
+  <p class="hint">A impressão abre a janela de impressão do celular ou computador. Selecione sua impressora térmica e ajuste o tamanho do papel/etiqueta nas preferências da impressora.</p>
+</section>
+
+<section class="panel">
+  <div class="preview-heading"><strong>Pré-visualização</strong></div>
+  <div class="preview" id="preview">
+    <div class="preview-title" id="previewTitle">FRISOS</div>
+    <div id="previewFrisos">
+      <div class="preview-line"><b>Número da OP:</b> <span id="pOp">—</span></div>
+      <div class="preview-line"><b>Local:</b> <span id="pLocal">—</span></div>
+      <div class="preview-line"><b>Quantidade de panos:</b> <span id="pQtd">—</span></div>
+      <div class="preview-line"><b>Metragem dos panos:</b> <span id="pMet">—</span></div>
+    </div>
+    <div id="previewTeste" class="hidden">
+      <div class="preview-line" style="text-align:center;font-size:22px;font-weight:800;margin-top:24px">OP: <span id="pOpTeste">—</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="printArea" class="hidden"></section>
+</main>
+<script>
+let currentType='frisos';
+const $=id=>document.getElementById(id);
+function setType(type){
+  currentType=type;
+  $('tabFrisos').classList.toggle('active',type==='frisos');
+  $('tabTeste').classList.toggle('active',type==='teste');
+  $('frisosFields').classList.toggle('hidden',type==='teste');
+  $('previewTitle').textContent=type==='frisos'?'FRISOS':'TESTE DE COSTURA';
+  $('previewFrisos').classList.toggle('hidden',type==='teste');
+  $('previewTeste').classList.toggle('hidden',type!=='teste');
+  updatePreview();
+}
+function val(id){return $(id).value.trim()}
+function updatePreview(){
+  $('pOp').textContent=val('op')||'—';
+  $('pLocal').textContent=val('local')||'—';
+  $('pQtd').textContent=val('quantidade')||'—';
+  $('pMet').textContent=val('metragem')||'—';
+  $('pOpTeste').textContent=val('op')||'—';
+}
+['op','local','quantidade','metragem'].forEach(id=>$(id).addEventListener('input',updatePreview));
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function printLabels(){
+  const op=val('op');
+  const copies=Math.floor(Number(val('copias')));
+  if(!op){alert('Informe o número da OP.');$('op').focus();return}
+  if(!Number.isInteger(copies)||copies<1||copies>200){alert('Informe uma quantidade de etiquetas entre 1 e 200.');$('copias').focus();return}
+  if(currentType==='frisos'&&(!val('local')||!val('quantidade')||!val('metragem'))){
+    alert('Preencha Local, Quantidade de panos e Metragem dos panos.');return;
+  }
+  let one='';
+  if(currentType==='frisos'){
+    one=`<article class="label-print"><h2>FRISOS</h2><p><b>Número da OP:</b> ${escapeHtml(op)}</p><p><b>Local:</b> ${escapeHtml(val('local'))}</p><p><b>Quantidade de panos:</b> ${escapeHtml(val('quantidade'))}</p><p><b>Metragem dos panos:</b> ${escapeHtml(val('metragem'))}</p></article>`;
+  }else{
+    one=`<article class="label-print test"><h2>TESTE DE COSTURA</h2><p class="op">Número da OP: ${escapeHtml(op)}</p></article>`;
+  }
+  $('printArea').innerHTML=Array(copies).fill(one).join('');
+  window.print();
+}
+function clearForm(){
+  ['op','local','quantidade','metragem'].forEach(id=>$(id).value='');
+  $('copias').value='1';
+  updatePreview();
+  $('op').focus();
+}
+updatePreview();
+</script>
+</body>
+</html>
